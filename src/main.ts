@@ -1,6 +1,7 @@
 import './style.css';
 import { describeCell, NL, PB, type Token } from './core/cell';
 import { decodeBytes, exportBse, importBse } from './core/bse';
+import { besSetupProblem, exportBes } from './core/bes';
 import { fromDocJson, toDocJson } from './core/docjson';
 import { textToBraille } from './core/kana';
 import { indexAt, layout, type Layout, type Setup } from './core/layout';
@@ -248,6 +249,11 @@ const safeName = () => (state.title.trim() || DEFAULT_TITLE).replace(/[\\/:*?"<>
 function saveBse() {
   download(`${safeName()}.bse`, exportBse(state.tokens, state.setup, { header: state.bseHeader }), 'application/octet-stream');
 }
+function saveBes() {
+  const problem = besSetupProblem(state.setup);
+  if (problem) return showMessage(problem, 'error');
+  download(`${safeName()}.bes`, exportBes(state.tokens, state.setup), 'application/octet-stream');
+}
 function saveJson() {
   download(`${safeName()}.json`, JSON.stringify(toDocJson(state.tokens, state.setup, state.title), null, 1), 'application/json');
 }
@@ -311,7 +317,7 @@ function handleCommonKey(e: KeyboardEvent): boolean {
   if (ctrl && !e.altKey) {
     if (key === 'z' || key === 'Z') return run(e.shiftKey ? redo : undo);
     if (key === 'y' || key === 'Y') return run(redo);
-    if (key === 's' || key === 'S') return run(saveBse);
+    if (key === 's' || key === 'S') return run(e.shiftKey ? saveBes : saveBse);
     if (key === 'o' || key === 'O') return run(() => fileOpen.click());
     if (key === 'Enter') return run(() => { insertTokens([PB]); announce('改ページ'); });
     if (key === 'Home') return run(() => setCursor(0));
@@ -419,6 +425,7 @@ $('btn-new').addEventListener('click', () => {
 });
 $('btn-open').addEventListener('click', () => fileOpen.click());
 $('btn-save-bse').addEventListener('click', saveBse);
+$('btn-save-bes').addEventListener('click', saveBes);
 $('btn-save-json').addEventListener('click', saveJson);
 $('btn-import-text').addEventListener('click', () => fileText.click());
 fileOpen.addEventListener('change', async () => {

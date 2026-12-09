@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { d, NL, PB, SIGN, toUnicode } from './cell';
 import { cellToNabcc, nabccToCell, NABCC_TABLE } from './nabcc';
 import { exportBseText, importBseText } from './bse';
+import { besSetupProblem, exportBes } from './bes';
 import { textToBraille } from './kana';
 import { readTokens } from './reverse';
 import { indexAt, layout } from './layout';
@@ -193,5 +194,91 @@ describe('JSON', () => {
     expect(fromDocJson(JSON.parse(JSON.stringify(j))).tokens).toEqual(tokens);
     const noStream = { ...j, stream: undefined };
     expect(fromDocJson(noStream).tokens).toEqual(tokens);
+  });
+});
+
+describe('BES', () => {
+  const setup = { cellsPerLine: 32, linesPerPage: 18 };
+  const date = new Date(2026, 11, 9);
+  const ascii = (b: Uint8Array, from: number, to: number) => String.fromCharCode(...b.slice(from, to));
+  const FE13 = new Array(13).fill(0xfe);
+
+  // T・エディタ3（ver.9.88.2a）で作った実ファイル（32マス×18行、1ページ）の 0x400 以降。
+  // 1行目は空（改行なし）、2行目「アイウエオ」、3行目「□□数符12345」、4・5行目は空の改行。
+  const SAMPLE_PAGES = [
+    0xff, 0x26, 0x00, 0xfd,
+    0xfe,
+    0xa1, 0xa3, 0xa9, 0xab, 0xaa, 0x0d, 0xfe,
+    0xa0, 0xa0, 0xdc, 0xa1, 0xa3, 0xa9, 0xb9, 0xb1, 0x0d, 0xfe,
+    0x0d, 0xfe, 0x0d, 0xfe,
+    ...FE13,
+    0xff,
+  ];
+
+  it('ヘッダーが T・エディタ3 の実ファイルと同じ', () => {
+    const b = exportBes([1], setup, { date });
+    expect(ascii(b, 0, 0x20)).toBe('%BET400%2026/12/09  E03318     0');
+    expect([...b.slice(0x20, 512)].every((x) => x === 0x20)).toBe(true);
+    expect([...b.slice(512, 516)]).toEqual([0xff, 0xff, 0xff, 0x54]);
+    expect([...b.slice(516, 1024)].every((x) => x === 0x20)).toBe(true);
+    expect(b[1024]).toBe(0xff);
+  });
+
+  it('本文が T・エディタ3 の実ファイルと同じ（1行目の改行の有無だけ違う）', () => {
+    const tokens = [NL, 1, 3, 9, 11, 10, NL, 0, 0, 60, 1, 3, 9, 25, 17, NL, NL, NL];
+    const b = exportBes(tokens, setup, { date });
+    // このソフトでは空の行を改行でしか作れないので、1行目に 0x0D が 1バイト増える
+    const expected = [...SAMPLE_PAGES];
+    expected.splice(4, 0, 0x0d);
+    expected[1] = 0x27;
+    expect([...b.slice(1024)]).toEqual(expected);
+  });
+
+  it('改行は 0D FE、折り返しは FE、余った行は FE で埋める', () => {
+    const narrow = { cellsPerLine: 3, linesPerPage: 4 };
+    // 「AB C」が 3マスで折り返して「AB」「C」、強制改行のあと「D」
+    const b = exportBes([1, 3, 0, 9, NL, 25], narrow, { date });
+    expect([...b.slice(1025)]).toEqual([
+      14, 0, 0xfd, 0xa1, 0xa3, 0xa0, 0xfe, 0xa9, 0x0d, 0xfe, 0xb9, 0x0d, 0xfe, 0xfe, 0xff,
+    ]);
+  });
+
+  it('行末の空白は、改行の行では省き、折り返しの行では残す', () => {
+    const narrow = { cellsPerLine: 3, linesPerPage: 2 };
+    // 「AB C 」: 「AB 」で折り返して「C 」。「C」の後ろの空白は改行の前なので省く
+    const b = exportBes([1, 3, 0, 9, 0, NL], narrow, { date });
+    expect([...b.slice(1025)]).toEqual([
+      10, 0, 0xfd, 0xa1, 0xa3, 0xa0, 0xfe, 0xa9, 0x0d, 0xfe, 0xff,
+    ]);
+  });
+
+  it('改行でページがちょうど埋まっても、空のページを足さない', () => {
+    const two = { cellsPerLine: 32, linesPerPage: 2 };
+    const b = exportBes([1, NL, 2, NL], two, { date });
+    expect(ascii(b, 0x1a, 0x20)).toBe('     0');
+    expect([...b.slice(1025)]).toEqual([9, 0, 0xfd, 0xa1, 0x0d, 0xfe, 0xa2, 0x0d, 0xfe, 0xff]);
+  });
+
+  it('ページごとに長さを付け、ページ数を数える', () => {
+    const two = { cellsPerLine: 32, linesPerPage: 2 };
+    const b = exportBes([1, PB, 2, NL], two, { date });
+    expect(ascii(b, 0x1a, 0x20)).toBe('     1');
+    expect([...b.slice(1025)]).toEqual([
+      7, 0, 0xfd, 0xa1, 0x0d, 0xfe, 0xfe,
+      7, 0, 0xfd, 0xa2, 0x0d, 0xfe, 0xfe,
+      0xff,
+    ]);
+  });
+
+  it('全マス（0〜63）が 0xA0〜0xDF になる', () => {
+    const all = Array.from({ length: 63 }, (_, i) => i + 1);
+    const b = exportBes(all, { cellsPerLine: 98, linesPerPage: 18 }, { date });
+    expect([...b.slice(1028, 1028 + 63)]).toEqual(all.map((c) => 0xa0 + c));
+  });
+
+  it('2桁に収まらない設定は断る', () => {
+    expect(besSetupProblem({ cellsPerLine: 99, linesPerPage: 18 })).not.toBeNull();
+    expect(besSetupProblem({ cellsPerLine: 98, linesPerPage: 99 })).toBeNull();
+    expect(() => exportBes([1], { cellsPerLine: 32, linesPerPage: 100 })).toThrow();
   });
 });
