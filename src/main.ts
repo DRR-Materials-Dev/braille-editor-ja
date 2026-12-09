@@ -318,6 +318,7 @@ function handleCommonKey(e: KeyboardEvent): boolean {
   }
   if (e.altKey) return false;
   switch (key) {
+    case 'F1': return run(() => { window.open('./manual.html', '_blank', 'noopener'); });
     case 'ArrowLeft': return run(() => setCursor(state.cursor - 1));
     case 'ArrowRight': return run(() => setCursor(state.cursor + 1));
     case 'ArrowUp': return run(() => moveVertical(-1));

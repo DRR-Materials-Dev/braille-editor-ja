@@ -27,7 +27,11 @@ button, select, input[type='text'] { font: inherit; font-size: 13px; }
 button {
   padding: 4px 10px; border: 1px solid var(--grid); border-radius: 6px; background: #f7f8fa; cursor: pointer;
 }
-button:hover { background: #eef2f8; }
+button:hover, a.button:hover { background: #eef2f8; }
+a.button {
+  padding: 4px 10px; border: 1px solid var(--grid); border-radius: 6px; background: #f7f8fa;
+  color: var(--ink); text-decoration: none; font-size: 13px;
+}
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .kana-bar {

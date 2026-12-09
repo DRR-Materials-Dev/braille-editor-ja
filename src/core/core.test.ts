@@ -168,8 +168,8 @@ describe('レイアウト', () => {
 });
 
 describe('サンプル', () => {
-  it('samples/かな文サンプル.txt はすべて変換でき、読み戻すと元の文になる', () => {
-    const src = readFileSync(new URL('../../samples/かな文サンプル.txt', import.meta.url), 'utf-8');
+  it('サンプル sample-kana.txt はすべて変換でき、読み戻すと元の文になる', () => {
+    const src = readFileSync(new URL('../../public/samples/sample-kana.txt', import.meta.url), 'utf-8');
     const r = textToBraille(src);
     expect(r.unsupported).toEqual([]);
     const text = readTokens(r.tokens)

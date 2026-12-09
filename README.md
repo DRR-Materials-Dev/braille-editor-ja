@@ -4,6 +4,7 @@
 GitHub Pages でそのまま動きます（サーバー不要。データはブラウザ内に自動保存）。
 
 仕様は [仕様書.md](仕様書.md) を参照してください。
+利用者向けのマニュアルは [manual.html](manual.html)（アプリの「マニュアル」ボタン / F1 で開く）です。テキスト点訳取込のサンプルは [public/samples/sample-kana.txt](public/samples/sample-kana.txt) にあります。
 
 ## 実装済み（仕様書の Phase 1〜3）
 

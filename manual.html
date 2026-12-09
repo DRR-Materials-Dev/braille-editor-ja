@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>点字編集ソフト 利用マニュアル</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 24'%3E%3Cg fill='%231d2433'%3E%3Ccircle cx='4' cy='4' r='3'/%3E%3Ccircle cx='4' cy='12' r='3'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Ccircle cx='12' cy='20' r='3'/%3E%3C/g%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <a class="skip" href="#content">本文へ移動</a>
+    <div class="layout">
+      <nav class="toc" aria-label="目次">
+        <p class="toc-title">目次</p>
+        <ol>
+          <li><a href="#about">このソフトについて</a></li>
+          <li><a href="#screen">画面の見方</a></li>
+          <li><a href="#six">6点入力</a></li>
+          <li><a href="#kana">かな入力</a></li>
+          <li><a href="#edit">編集のしかた</a></li>
+          <li><a href="#view">表示の切り替え</a></li>
+          <li><a href="#page">ページ設定</a></li>
+          <li><a href="#file">ファイルの読み書き</a></li>
+          <li><a href="#text">テキスト点訳取込</a></li>
+          <li><a href="#keys">キー操作一覧</a></li>
+          <li><a href="#chart">点字の早見表</a></li>
+          <li><a href="#faq">困ったとき</a></li>
+          <li><a href="#limits">今できないこと</a></li>
+        </ol>
+        <p><a class="back" href="./">エディタを開く</a></p>
+      </nav>
+
+      <main id="content">
+        <h1>点字編集ソフト 利用マニュアル</h1>
+
+        <section id="about">
+          <h2>このソフトについて</h2>
+          <p>日本語の点字文書を作って直し、点字印刷所や点訳ソフト（T-Editor など）で使える <b>BSE 形式（.bse）</b> で書き出すためのソフトです。</p>
+          <ul>
+            <li>ブラウザで動きます。インストールは要りません。</li>
+            <li>書いた内容は、使っているブラウザの中に自動で保存されます。サーバーには送られません。</li>
+            <li>1行32マス×18行（または22行）の点字用紙に合わせて、自動で折り返し・改ページします。</li>
+          </ul>
+        </section>
+
+        <section id="screen">
+          <h2>画面の見方</h2>
+          <dl>
+            <dt>ツールバー（上）</dt>
+            <dd>ファイルの読み書き、入力のしかた、表示のしかた、ページ設定、題名を変えます。</dd>
+            <dt>点字の欄（中央）</dt>
+            <dd>点字用紙の1ページ分です。上の数字がマスの番号、左の数字が行の番号です。青い枠がカーソル（次に入力する位置）です。</dd>
+            <dt>行末の印</dt>
+            <dd><span class="mark">↵</span> は改行、<span class="mark">⇟</span> は改ページを入れた行です。印のない行は自動で折り返しています。</dd>
+            <dt>状態の表示（下）</dt>
+            <dd>今のページ / 全ページ数、カーソルの行とマス、入力のしかた、挿入・上書きの別、ページ設定を表示します。</dd>
+          </dl>
+          <p>点字の欄の中をクリックすると、そこへカーソルが移ります。キーで入力するときは、先に点字の欄をクリックしてください。</p>
+        </section>
+
+        <section id="six">
+          <h2>6点入力</h2>
+          <p>ツールバーの「入力」を <b>6点入力</b> にします。点字タイプライター（パーキンス）と同じように、6つのキーを同時に押して1マスを入力します。</p>
+          <div class="keymap" id="keymap" aria-label="キーと点の対応"></div>
+          <ol>
+            <li>入れたい点のキーを同時に押します（少しずれても構いません）。</li>
+            <li>キーを <b>全部離したとき</b> に1マスが決まり、カーソルが1マス進みます。</li>
+            <li><kbd>Space</kbd> だけを押して離すと、マスあけ（空白のマス）になります。</li>
+          </ol>
+          <p class="example">例：「カ」は1・6の点なので、<kbd>F</kbd> と <kbd>L</kbd> を同時に押して離します。</p>
+          <p>濁音や拗音は、点字と同じく2マスで入力します。例：「ガ」は、5の点（<kbd>K</kbd>）を押して離し、次に「カ」（<kbd>F</kbd>+<kbd>L</kbd>）を入れます。各文字の点は <a href="#chart">点字の早見表</a> を見てください。</p>
+          <p class="note">日本語入力（IME）がオンのままでも、点字の欄では同じように入力できます。</p>
+        </section>
+
+        <section id="kana">
+          <h2>かな入力</h2>
+          <p>ツールバーの「入力」を <b>かな入力</b> にすると、黄色の入力欄が出ます。ふつうに文字を打って <kbd>Enter</kbd> を押すと、点字になってカーソルの位置に入ります。</p>
+          <ul>
+            <li>ひらがな・カタカナ・数字・アルファベット・句読点（。、？！「」）が使えます。</li>
+            <li>次の符号は自動で入ります：数符、外字符、大文字符（2文字以上の大文字は二重大文字符）、濁音符、半濁音符、拗音符、拗濁音符、拗半濁音符、数字やアルファベットの後のつなぎ符。</li>
+            <li>読点の後は1マス、句点の後は2マス自動であけます。</li>
+            <li>入力欄が空のときは、<kbd>Enter</kbd> で改行、矢印キーや <kbd>BackSpace</kbd> で点字の欄を操作できます。<kbd>Esc</kbd> で点字の欄に戻ります。</li>
+          </ul>
+          <div class="warn">
+            <p><b>書いたとおりに点字にします。</b>点字の書き方に合わせて入力してください。</p>
+            <ul>
+              <li>助詞の「は」「へ」は「わ」「え」と書く（わたし<b>わ</b>）</li>
+              <li>のばす音は「ー」で書く（がっこ<b>ー</b>、ありがと<b>ー</b>）</li>
+              <li>語と語の間はスペースであける（分かち書き）</li>
+            </ul>
+            <p>漢字や、ファ・ティなどの特殊音は変換できません。変換できなかった文字は画面の上に表示されます。</p>
+          </div>
+        </section>
+
+        <section id="edit">
+          <h2>編集のしかた</h2>
+          <table>
+            <thead><tr><th>したいこと</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>カーソルを動かす</td><td>矢印キー、またはマスをクリック</td></tr>
+              <tr><td>行の頭・行の終わりへ</td><td><kbd>Home</kbd> / <kbd>End</kbd></td></tr>
+              <tr><td>文書の頭・終わりへ</td><td><kbd>Ctrl</kbd>+<kbd>Home</kbd> / <kbd>Ctrl</kbd>+<kbd>End</kbd></td></tr>
+              <tr><td>前・次のページへ</td><td><kbd>PageUp</kbd> / <kbd>PageDown</kbd></td></tr>
+              <tr><td>カーソルの前のマスを消す</td><td><kbd>BackSpace</kbd></td></tr>
+              <tr><td>カーソルのマスを消す</td><td><kbd>Delete</kbd></td></tr>
+              <tr><td>改行する</td><td><kbd>Enter</kbd></td></tr>
+              <tr><td>改ページする</td><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td></tr>
+              <tr><td>挿入・上書きを切り替える</td><td><kbd>Insert</kbd></td></tr>
+              <tr><td>元に戻す・やり直す</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td></tr>
+            </tbody>
+          </table>
+          <h3>自動の折り返し・改ページ</h3>
+          <ul>
+            <li>行の終わりに語（マスあけから次のマスあけまで）が入りきらないときは、語ごと次の行に送ります。</li>
+            <li>1行より長い語は途中で分けますが、数符・濁音符などの符号だけが行末に残らないようにします。</li>
+            <li>行末にはみ出したマスあけは、次の行の頭には出しません。</li>
+            <li>行がページの行数に達すると、次のページに移ります。</li>
+            <li>途中に書き足したり消したりすると、後ろの折り返しと改ページは自動でやり直されます。</li>
+          </ul>
+        </section>
+
+        <section id="view">
+          <h2>表示の切り替え</h2>
+          <p>ツールバーの「表示」で選びます。入力した内容は変わりません。</p>
+          <dl>
+            <dt>点字</dt><dd>6つの点だけを表示します。黒い丸が出ている点です。</dd>
+            <dt>カタカナ</dt><dd>点字を読んだカタカナ・数字・英字を表示します。</dd>
+            <dt>2段併記</dt><dd>上に点字、下に読みを表示します。</dd>
+          </dl>
+          <p>読みは前後のマスを見て決めます（数符の後は数字、外字符の後は英字、など）。数符・濁音符などの符号のマスには、<span class="sign">数</span> <span class="sign">外</span> <span class="sign">大</span> <span class="sign">゛</span> <span class="sign">゜</span> <span class="sign">拗</span> <span class="sign">つ</span> のような小さな印が出て、合わせた読み（ガ、キャ など）は次のマスに出ます。</p>
+        </section>
+
+        <section id="page">
+          <h2>ページ設定</h2>
+          <p>ツールバーの「ページ」で、1行のマス数と1ページの行数を選びます。</p>
+          <ul>
+            <li><b>32マス×18行</b>（はじめはこれです）</li>
+            <li><b>32マス×22行</b></li>
+            <li><b>自由設定</b>：「32 20」のようにマス数と行数を入れます（どちらも1〜100）。</li>
+          </ul>
+          <p>途中で変えても、内容はそのままで、折り返しと改ページだけがやり直されます。</p>
+        </section>
+
+        <section id="file">
+          <h2>ファイルの読み書き</h2>
+          <table>
+            <thead><tr><th>ボタン</th><th>すること</th></tr></thead>
+            <tbody>
+              <tr><td>新規</td><td>新しい文書にします（<kbd>Ctrl</kbd>+<kbd>Z</kbd> で前の文書に戻せます）。</td></tr>
+              <tr><td>開く</td><td>.bse ファイルか、このソフトで保存した .json ファイルを開きます（<kbd>Ctrl</kbd>+<kbd>O</kbd>）。</td></tr>
+              <tr><td>BSE 書き出し</td><td>.bse ファイルとしてダウンロードします（<kbd>Ctrl</kbd>+<kbd>S</kbd>）。ファイル名は題名になります。</td></tr>
+              <tr><td>JSON 保存</td><td>改行・改ページの位置まで含めて保存します。このソフトで続きを編集するときに使います。</td></tr>
+              <tr><td>テキスト点訳取込</td><td>かなで書いたテキストファイルを点字にして、カーソルの位置に入れます（<a href="#text">次の節</a>）。</td></tr>
+            </tbody>
+          </table>
+          <h3>BSE ヘッダー</h3>
+          <p>チェックを入れると、BSE ファイルの1行目に「BSE01 32 18」（形式・マス数・行数）を書きます。使う点訳ソフトや印刷所でヘッダーのあるファイルを受け付けないときは、チェックを外して書き出してください。読み込みは、ヘッダーがあってもなくてもできます。</p>
+          <h3>自動保存</h3>
+          <p>書いた内容は、入力するたびにこのブラウザの中へ自動で保存され、次に開いたときに続きから始まります。ただし、ブラウザの閲覧データを消すと消えます。また、別のパソコンや別のブラウザには引き継がれません。大事な文書は、BSE 書き出しや JSON 保存でファイルに残してください。</p>
+          <h3>BSE を開いたとき</h3>
+          <p>BSE ファイルには、どこで自動で折り返したかの情報がありません。そのため開いた文書では、すべての行末が改行（<span class="mark">↵</span>）になります。</p>
+        </section>
+
+        <section id="text">
+          <h2>テキスト点訳取込</h2>
+          <p>かなで書いたテキストファイル（.txt）をまとめて点字にします。変換のきまりは <a href="#kana">かな入力</a> と同じです。</p>
+          <ul>
+            <li>文字コードは UTF-8 と Shift_JIS のどちらでも読めます。</li>
+            <li>ファイルの改行は、点字でも改行になります。</li>
+            <li>点字の書き方（「わ」「ー」、分かち書き）に合わせて書いてください。</li>
+          </ul>
+          <p>試しに使えるサンプル：<a href="./samples/sample-kana.txt" download="かな文サンプル.txt">かな文サンプル.txt をダウンロード</a></p>
+          <pre class="sample" id="sample-text">読み込み中…</pre>
+        </section>
+
+        <section id="keys">
+          <h2>キー操作一覧</h2>
+          <table>
+            <thead><tr><th>キー</th><th>はたらき</th></tr></thead>
+            <tbody>
+              <tr><td><kbd>F</kbd> <kbd>D</kbd> <kbd>S</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></td><td>1〜6の点（6点入力のとき）</td></tr>
+              <tr><td><kbd>Space</kbd></td><td>マスあけ（6点入力のとき）</td></tr>
+              <tr><td>矢印キー</td><td>カーソルを動かす</td></tr>
+              <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>行の頭 / 行の終わり</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>Home</kbd> / <kbd>Ctrl</kbd>+<kbd>End</kbd></td><td>文書の頭 / 終わり</td></tr>
+              <tr><td><kbd>PageUp</kbd> / <kbd>PageDown</kbd></td><td>前 / 次のページ</td></tr>
+              <tr><td><kbd>BackSpace</kbd> / <kbd>Delete</kbd></td><td>前のマス / カーソルのマスを消す</td></tr>
+              <tr><td><kbd>Enter</kbd></td><td>改行（かな入力で欄に文字があるときは、点字にして入れる）</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>改ページ</td></tr>
+              <tr><td><kbd>Insert</kbd></td><td>挿入・上書きの切り替え</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>元に戻す / やり直す</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>BSE 書き出し</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>開く</td></tr>
+              <tr><td><kbd>Esc</kbd></td><td>かな入力欄から点字の欄へ戻る</td></tr>
+              <tr><td><kbd>F1</kbd></td><td>このマニュアルを開く</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="chart">
+          <h2>点字の早見表</h2>
+          <p>このソフトが使っている対応表です。「キー」は6点入力で同時に押すキーです。</p>
+          <div id="charts"></div>
+        </section>
+
+        <section id="faq">
+          <h2>困ったとき</h2>
+          <dl class="faq">
+            <dt>6点入力で、押したのに入らない点がある</dt>
+            <dd>キーボードによっては、たくさんのキーの同時押しを拾えないことがあります（特にノートパソコン）。何度も起きるときは、同時押しに強いキーボード（「Nキーロールオーバー」対応など）を使ってください。</dd>
+            <dt>キーを押しても何も入らない</dt>
+            <dd>点字の欄をクリックしてから入力してください。かな入力のときは、黄色の欄に打ってから <kbd>Enter</kbd> です。</dd>
+            <dt>文書が消えた</dt>
+            <dd>自動保存はブラウザごとです。別のブラウザ・別のパソコン・シークレットウィンドウで開いていないか確かめてください。ブラウザの閲覧データを消すと戻せません。</dd>
+            <dt>点訳ソフトで BSE ファイルが開けない</dt>
+            <dd>「BSE ヘッダー」のチェックを外して、書き出し直してみてください。</dd>
+            <dt>カタカナ表示の読みがおかしい</dt>
+            <dd>読みは前後のマスから推しはかっています。たとえば外字符と読点は同じ形（5・6の点）なので、後ろにマスあけがない読点は外字符として表示されます。点字のデータそのものは入力したとおりです。</dd>
+          </dl>
+        </section>
+
+        <section id="limits">
+          <h2>今できないこと</h2>
+          <ul>
+            <li>漢字かな交じり文の自動点訳（読みの付与、分かち書き）</li>
+            <li>特殊音（ファ、ティ、ウィ など）のかな入力。6点入力では入れられます。</li>
+            <li>範囲を選んでのコピー・貼り付け</li>
+            <li>印刷（点字プリンターへの出力は、書き出した BSE ファイルを点訳ソフトなどで行ってください）</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/manual.ts"></script>
+  </body>
+</html>
