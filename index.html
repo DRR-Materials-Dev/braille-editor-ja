@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>点字編集ソフト</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 24'%3E%3Cg fill='%231d2433'%3E%3Ccircle cx='4' cy='4' r='3'/%3E%3Ccircle cx='4' cy='12' r='3'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Ccircle cx='12' cy='20' r='3'/%3E%3C/g%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="toolbar" role="toolbar" aria-label="ツールバー">
+      <div class="group">
+        <button id="btn-new" type="button">新規</button>
+        <button id="btn-open" type="button" title="Ctrl+O">開く（.bse / .json）</button>
+        <button id="btn-save-bse" type="button" title="Ctrl+S">BSE 書き出し</button>
+        <button id="btn-save-json" type="button">JSON 保存</button>
+        <button id="btn-import-text" type="button">テキスト点訳取込</button>
+        <input id="file-open" type="file" accept=".bse,.BSE,.json" hidden />
+        <input id="file-text" type="file" accept=".txt,text/plain" hidden />
+      </div>
+      <div class="group">
+        <label>入力
+          <select id="sel-input">
+            <option value="six">6点入力（F D S J K L）</option>
+            <option value="kana">かな入力</option>
+          </select>
+        </label>
+        <label>表示
+          <select id="sel-view">
+            <option value="braille">点字</option>
+            <option value="kana">カタカナ</option>
+            <option value="both" selected>2段併記</option>
+          </select>
+        </label>
+        <label>ページ
+          <select id="sel-setup">
+            <option value="32x18">32マス×18行</option>
+            <option value="32x22">32マス×22行</option>
+            <option value="custom">自由設定…</option>
+          </select>
+        </label>
+        <label title="BSE の1行目に「BSE01 マス数 行数」を書く"><input id="chk-header" type="checkbox" checked /> BSE ヘッダー</label>
+      </div>
+      <div class="group">
+        <label>題名 <input id="inp-title" type="text" size="18" /></label>
+      </div>
+    </header>
+
+    <div id="kana-bar" class="kana-bar" hidden>
+      <label for="inp-kana">かな入力</label>
+      <input id="inp-kana" type="text" autocomplete="off" placeholder="ひらがな・カタカナ・数字・英字を入力して Enter（空のときは Enter で改行）" />
+      <span class="hint">Esc: 点字欄へ</span>
+    </div>
+
+    <div id="message" class="message" role="status" hidden></div>
+
+    <main>
+      <div id="editor" class="editor" tabindex="0" role="application"
+        aria-roledescription="点字エディタ" aria-label="点字編集領域"></div>
+      <details class="help">
+        <summary>操作方法</summary>
+        <dl>
+          <dt>6点入力</dt><dd>F=1の点 D=2の点 S=3の点 J=4の点 K=5の点 L=6の点。同時に押して、全部離すと1マス確定。Space=マスあけ</dd>
+          <dt>かな入力</dt><dd>上の欄に入力して Enter。数符・外字符・大文字符・濁音符などは自動で入ります</dd>
+          <dt>移動</dt><dd>矢印キー / Home・End（行頭・行末）/ Ctrl+Home・End（文頭・文末）/ PageUp・PageDown（ページ）/ マス目をクリック</dd>
+          <dt>編集</dt><dd>BackSpace / Delete / Enter=改行 / Ctrl+Enter=改ページ / Insert=挿入・上書きの切替</dd>
+          <dt>その他</dt><dd>Ctrl+Z=元に戻す / Ctrl+Y=やり直し / Ctrl+S=BSE 書き出し / Ctrl+O=開く。内容はブラウザに自動保存されます</dd>
+        </dl>
+        <p class="note">点字の入力中は、日本語入力（IME）がオフでも同じように動きます。キーボードによっては6キーの同時押しを拾えないことがあります。</p>
+      </details>
+    </main>
+
+    <footer class="status" id="status" aria-live="off"></footer>
+    <div id="announce" class="sr-only" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
