@@ -92,3 +92,4 @@ kbd {
   .layout { display: block; }
   body { background: #fff; }
 }
+.version-line { color: var(--muted); font-size: 14px; margin: -8px 0 16px; }

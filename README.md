@@ -1,7 +1,10 @@
-# 点字編集ソフト
+# 点字編集ソフト（ver 1.0.0）
 
 日本語の点字文書を作成・編集し、BSE 形式（`.bse`）で書き出すブラウザアプリです。
 GitHub Pages でそのまま動きます（サーバー不要。データはブラウザ内に自動保存）。
+
+- **アプリ**: https://drr-materials-dev.github.io/braille-editor-ja/
+- **利用マニュアル**: https://drr-materials-dev.github.io/braille-editor-ja/manual.html
 
 仕様は [仕様書.md](仕様書.md) を参照してください。
 利用者向けのマニュアルは [manual.html](manual.html)（アプリの「マニュアル」ボタン / F1 で開く）です。テキスト点訳取込のサンプルは [public/samples/sample-kana.txt](public/samples/sample-kana.txt) にあります。
@@ -30,6 +33,12 @@ npm run build    # dist/ に出力
 3. `.github/workflows/deploy.yml` がテスト・ビルドして公開する
 
 `vite.config.ts` は `base: './'` なので、リポジトリ名に関係なく動きます。
+公開先は https://drr-materials-dev.github.io/braille-editor-ja/ です。
+
+## 版の付け方
+
+版は `package.json` の `version` だけで管理し、ビルド時にアプリの状態表示とマニュアルに埋め込みます。
+上げるときは `npm version <版> --no-git-tag-version` で変え、コミット後に `v<版>` のタグを付けます。
 
 ## 内部のしくみ
 

@@ -5,6 +5,7 @@ import { fromDocJson, toDocJson } from './core/docjson';
 import { textToBraille } from './core/kana';
 import { indexAt, layout, type Layout, type Setup } from './core/layout';
 import { readTokens, type Reading } from './core/reverse';
+import { APP_VERSION } from './version';
 
 type ViewMode = 'braille' | 'kana' | 'both';
 type InputMode = 'six' | 'kana';
@@ -177,7 +178,8 @@ function render() {
     `<span>マス <b>${cur.col >= N ? '行末' : cur.col + 1}</b></span>` +
     `<span>${state.input === 'six' ? '6点入力' : 'かな入力'}</span>` +
     `<span>${state.insert ? '挿入' : '上書き'}</span>` +
-    `<span>${N}マス×${L}行</span>`;
+    `<span>${N}マス×${L}行</span>` +
+    `<span class="version">ver ${APP_VERSION}</span>`;
 
   editor.querySelector('.cur')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   scheduleSave();

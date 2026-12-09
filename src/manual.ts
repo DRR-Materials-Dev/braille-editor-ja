@@ -2,6 +2,7 @@
  * マニュアルの図と早見表。変換に使っている表から作るので、アプリの動きと食い違わない。
  */
 import './manual.css';
+import { APP_VERSION } from './version';
 import { dotNumbers, SIGN, type Cell } from './core/cell';
 import { DIGITS, LETTERS, PUNCT, textToBraille } from './core/kana';
 
@@ -88,6 +89,8 @@ async function renderSample() {
   }
 }
 
+const versionEl = document.getElementById('app-version');
+if (versionEl) versionEl.textContent = `ver ${APP_VERSION}`;
 renderKeymap();
 renderCharts();
 void renderSample();
