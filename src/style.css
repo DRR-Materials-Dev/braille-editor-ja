@@ -100,6 +100,13 @@ main { flex: 1; padding: 16px; display: flex; flex-direction: column; align-item
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .status .version { margin-left: auto; color: var(--muted); }
 
+/* 裏から見る表示（点字器の下板と同じ向き）。行は右から左へ進む */
+.page.mirror .row, .page.mirror .ruler { flex-direction: row-reverse; }
+.page.mirror .ln, .page.mirror .ruler .corner { text-align: left; padding-right: 0; padding-left: 6px; }
+.page.mirror .eol { justify-content: flex-end; padding-left: 0; padding-right: 4px; }
+.page.mirror .c { border-right: none; border-left: 1px solid var(--grid); }
+.page.mirror .row .c:first-of-type { border-right: 1px solid var(--grid); }
+
 /* 小型点字器で紙をずらす位置 */
 .row.shift .c { border-top: 2px dashed #b0571a; }
 .row.shift .ln { color: #b0571a; font-weight: 600; }

@@ -23,6 +23,8 @@ const state = {
   insert: true,
   setup: { cellsPerLine: 32, linesPerPage: 18 } as Setup,
   view: 'both' as ViewMode,
+  /** 裏から見る（点字器の下板と同じ、左右反転の表示） */
+  mirror: false,
   input: 'six' as InputMode,
   bseHeader: true,
 };
@@ -40,6 +42,7 @@ const kanaBar = $<HTMLDivElement>('kana-bar');
 const kanaInput = $<HTMLInputElement>('inp-kana');
 const selInput = $<HTMLSelectElement>('sel-input');
 const selView = $<HTMLSelectElement>('sel-view');
+const chkMirror = $<HTMLInputElement>('chk-mirror');
 const selSetup = $<HTMLSelectElement>('sel-setup');
 const chkHeader = $<HTMLInputElement>('chk-header');
 const inpTitle = $<HTMLInputElement>('inp-title');
@@ -127,15 +130,18 @@ function lineEdge(end: boolean) {
 }
 
 // ---------- 描画 ----------
-const DOT_ORDER = [1, 4, 2, 5, 3, 6]; // 2列×3行のグリッドに並べる順
-const DOTS_HTML = Array.from(
+/** 2列×3行のグリッドに並べる順。裏から見ると、左右の列が入れ替わる */
+const dotsHtml = (order: number[]) => Array.from(
   { length: 64 },
   (_, v) => '<span class="dots" aria-hidden="true">' +
-    DOT_ORDER.map((n) => (v & (1 << (n - 1)) ? '<i class="on"></i>' : '<i></i>')).join('') + '</span>',
+    order.map((n) => (v & (1 << (n - 1)) ? '<i class="on"></i>' : '<i></i>')).join('') + '</span>',
 );
+const DOTS_FRONT = dotsHtml([1, 4, 2, 5, 3, 6]);
+const DOTS_BACK = dotsHtml([4, 1, 5, 2, 6, 3]);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 function cellHtml(value: number | undefined, r: Reading | null): string {
+  const DOTS_HTML = state.mirror ? DOTS_BACK : DOTS_FRONT;
   if (value === undefined) {
     return state.view === 'kana' ? '<span class="rd"></span>' : DOTS_HTML[0].replace('class="dots"', 'class="dots" style="visibility:hidden"') + (state.view === 'both' ? '<span class="rd"></span>' : '');
   }
@@ -156,7 +162,7 @@ function render() {
   /** 小型点字器で、紙をずらす行の間隔（ずらさないときは 0） */
   const shift = slate && slate.windowLines < L ? slate.windowLines : 0;
 
-  let h = `<div class="page view-${state.view}">`;
+  let h = `<div class="page view-${state.view}${state.mirror ? ' mirror' : ''}">`;
   h += `<div class="page-head"><span>${esc(state.title)}</span><span>ページ ${cur.page + 1} / ${lay.pages.length}</span></div>`;
   h += '<div class="ruler"><span class="corner"></span>';
   for (let c = 1; c <= N; c++) h += `<span class="${c % 5 === 0 ? 'tick' : ''}">${c}</span>`;
@@ -185,6 +191,7 @@ function render() {
     `<span>マス <b>${cur.col >= N ? '行末' : cur.col + 1}</b></span>` +
     `<span>${state.input === 'six' ? '6点入力' : 'かな入力'}</span>` +
     `<span>${state.insert ? '挿入' : '上書き'}</span>` +
+    (state.mirror ? '<span>裏から（左右反転）</span>' : '') +
     `<span>${N}マス×${L}行${slate ? `・${esc(slate.name)}` : ''}</span>` +
     `<span class="version">ver ${APP_VERSION}</span>`;
 
@@ -218,7 +225,7 @@ function scheduleSave() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         title: state.title, tokens: state.tokens, cursor: state.cursor, setup: state.setup,
-        view: state.view, input: state.input, bseHeader: state.bseHeader,
+        view: state.view, mirror: state.mirror, input: state.input, bseHeader: state.bseHeader,
       }));
     } catch { /* 容量超過などは無視 */ }
   }, 400);
@@ -234,6 +241,7 @@ function restore() {
     state.title = doc.title;
     state.cursor = Math.min(Number(o.cursor) || 0, state.tokens.length);
     if (['braille', 'kana', 'both'].includes(o.view)) state.view = o.view;
+    state.mirror = o.mirror === true;
     if (['six', 'kana'].includes(o.input)) state.input = o.input;
     state.bseHeader = o.bseHeader !== false;
   } catch { /* 壊れていれば初期状態 */ }
@@ -333,8 +341,9 @@ function handleCommonKey(e: KeyboardEvent): boolean {
   if (e.altKey) return false;
   switch (key) {
     case 'F1': return run(() => { window.open('./manual.html', '_blank', 'noopener'); });
-    case 'ArrowLeft': return run(() => setCursor(state.cursor - 1));
-    case 'ArrowRight': return run(() => setCursor(state.cursor + 1));
+    // 裏から見る表示では行が右から左へ進むので、見た目の向きに合わせて入れ替える
+    case 'ArrowLeft': return run(() => setCursor(state.cursor + (state.mirror ? 1 : -1)));
+    case 'ArrowRight': return run(() => setCursor(state.cursor + (state.mirror ? -1 : 1)));
     case 'ArrowUp': return run(() => moveVertical(-1));
     case 'ArrowDown': return run(() => moveVertical(1));
     case 'Home': return run(() => lineEdge(false));
@@ -429,11 +438,19 @@ function buildSetupOptions() {
 const printDialog = setupPrintDialog(
   () => ({ title: state.title, setup: state.setup, tokens: state.tokens, lay, readings }),
   () => editor.focus(),
+  // 下書きを印刷したら、点字器で書くときの見え方（点字だけ、反転は印刷に合わせる）にする
+  (mirror) => {
+    state.view = 'braille';
+    state.mirror = mirror;
+    syncControls();
+    render();
+  },
 );
 
 function syncControls() {
   selInput.value = state.input;
   selView.value = state.view;
+  chkMirror.checked = state.mirror;
   chkHeader.checked = state.bseHeader;
   inpTitle.value = state.title;
   const slate = findSlate(state.setup.slateId);
@@ -492,6 +509,12 @@ selInput.addEventListener('change', () => {
 selView.addEventListener('change', () => {
   state.view = selView.value as ViewMode;
   render();
+  editor.focus();
+});
+chkMirror.addEventListener('change', () => {
+  state.mirror = chkMirror.checked;
+  render();
+  announce(state.mirror ? '裏から見る表示（左右反転）' : '表から見る表示');
   editor.focus();
 });
 selSetup.addEventListener('change', () => {

@@ -34,6 +34,7 @@
             <option value="both" selected>2段併記</option>
           </select>
         </label>
+        <label title="点字器の下板（書く面）と同じく、右から左・左右反転で表示する"><input id="chk-mirror" type="checkbox" /> 裏から見る（左右反転）</label>
         <label>ページ
           <select id="sel-setup">
             <optgroup label="用紙" data-group="paper">
@@ -66,7 +67,7 @@
         <dl>
           <dt>6点入力</dt><dd>F=1の点 D=2の点 S=3の点 J=4の点 K=5の点 L=6の点。同時に押して、全部離すと1マス確定。Space=マスあけ</dd>
           <dt>かな入力</dt><dd>上の欄に入力して Enter。数符・外字符・大文字符・濁音符などは自動で入ります</dd>
-          <dt>移動</dt><dd>矢印キー / Home・End（行頭・行末）/ Ctrl+Home・End（文頭・文末）/ PageUp・PageDown（ページ）/ マス目をクリック</dd>
+          <dt>移動</dt><dd>矢印キー（裏から見る表示では、← → は見た目の向きに動く） / Home・End（行頭・行末）/ Ctrl+Home・End（文頭・文末）/ PageUp・PageDown（ページ）/ マス目をクリック</dd>
           <dt>編集</dt><dd>BackSpace / Delete / Enter=改行 / Ctrl+Enter=改ページ / Insert=挿入・上書きの切替</dd>
           <dt>その他</dt><dd>Ctrl+Z=元に戻す / Ctrl+Y=やり直し / Ctrl+S=BSE 書き出し / Ctrl+Shift+S=BES 書き出し / Ctrl+P=下書き印刷 / Ctrl+O=開く / F1=マニュアル。内容はブラウザに自動保存されます</dd>
         </dl>

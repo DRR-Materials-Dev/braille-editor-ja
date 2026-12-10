@@ -30,6 +30,18 @@ interface PrintOptions extends SheetOptions {
 
 const DEFAULT_OPTIONS: PrintOptions = { paper: 'B5', mirror: true, left: 8, top: 15, guide: true, reading: false };
 
+/**
+ * ブラウザに保存する印刷のしかた。左右反転だけは点字器ごとに持つ
+ * （凸面から書く点字器で外した反転が、ほかの点字器に移らないように）。
+ * 古い版が保存した全体の mirror は使わない。
+ */
+interface StoredOptions extends Omit<PrintOptions, 'mirror'> {
+  mirrorBySlate?: Record<string, boolean>;
+}
+
+/** 左右反転のはじめの値。凸面から書く点字器では反転しない */
+const defaultMirror = (slate: Slate | undefined) => !slate?.writesRaised;
+
 function loadJson<T>(key: string): T | undefined {
   try {
     const raw = localStorage.getItem(key);
@@ -180,7 +192,7 @@ function runPrint(svg: string, paper: PaperId) {
 }
 
 // ---------- ダイアログ ----------
-export function setupPrintDialog(getDoc: () => PrintDoc, onClose: () => void) {
+export function setupPrintDialog(getDoc: () => PrintDoc, onClose: () => void, onPrintDocument: (mirror: boolean) => void) {
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const dlg = $<HTMLDialogElement>('dlg-print');
   const slateEl = $<HTMLElement>('print-slate');
@@ -245,7 +257,10 @@ export function setupPrintDialog(getDoc: () => PrintDoc, onClose: () => void) {
     const all = loadJson<Record<string, MeasureInput>>(MEASURE_KEY) ?? {};
     all[measureKey(doc.setup)] = readInput();
     saveJson(MEASURE_KEY, all);
-    saveJson(OPTIONS_KEY, readOptions());
+    const { mirror: m, ...rest } = readOptions();
+    const prev = loadJson<StoredOptions>(OPTIONS_KEY);
+    const mirrorBySlate = { ...prev?.mirrorBySlate, [measureKey(doc.setup)]: m };
+    saveJson(OPTIONS_KEY, { ...rest, mirrorBySlate } satisfies StoredOptions);
   }
 
   function open() {
@@ -262,11 +277,13 @@ export function setupPrintDialog(getDoc: () => PrintDoc, onClose: () => void) {
     setNum(f.dot13, mi.dot13); setNum(f.dot14, mi.dot14);
     setNum(f.cellSpan, mi.cellSpan); setNum(f.cellCount, mi.cellCount);
     setNum(f.lineSpan, mi.lineSpan); setNum(f.lineCount, mi.lineCount);
-    const po = { ...DEFAULT_OPTIONS, ...loadJson<Partial<PrintOptions>>(OPTIONS_KEY) };
+    const storedOpt = loadJson<Partial<StoredOptions> & { mirror?: unknown }>(OPTIONS_KEY);
+    const { mirror: _oldMirror, mirrorBySlate, ...storedRest } = storedOpt ?? {};
+    const po = { ...DEFAULT_OPTIONS, ...storedRest };
     if (!(po.paper in PAPERS)) po.paper = DEFAULT_OPTIONS.paper;
     paper.value = po.paper;
-    // 凸面から書く点字器では、反転しないのがふつう
-    mirror.checked = slate?.writesRaised ? false : po.mirror;
+    const savedMirror = mirrorBySlate?.[measureKey(doc.setup)];
+    mirror.checked = typeof savedMirror === 'boolean' ? savedMirror : defaultMirror(slate);
     setNum(left, po.left); setNum(top, po.top);
     guide.checked = po.guide;
     reading.checked = po.reading;
@@ -286,6 +303,7 @@ export function setupPrintDialog(getDoc: () => PrintDoc, onClose: () => void) {
     const slate = findSlate(doc.setup.slateId);
     const svg = test ? testSvg(doc.setup, m, o, slate) : documentSvg(doc, m, o, slate);
     dlg.close();
+    if (!test) onPrintDocument(o.mirror);
     runPrint(svg, o.paper);
   }
 
