@@ -16,6 +16,7 @@
         <button id="btn-save-json" type="button">JSON 保存</button>
         <button id="btn-import-text" type="button">テキスト点訳取込</button>
         <button id="btn-print" type="button" title="点字器の実寸に合わせて印刷（Ctrl+P）">下書き印刷</button>
+        <button id="btn-pad" type="button" aria-pressed="false" aria-controls="touch-pad" title="6点入力・移動・消すなどのボタンを画面に出す（タブレット用）">画面キー</button>
         <a id="btn-manual" class="button" href="./manual.html" target="_blank" rel="noopener" title="F1">マニュアル</a>
         <input id="file-open" type="file" accept=".bse,.BSE,.json" hidden />
         <input id="file-text" type="file" accept=".txt,text/plain" hidden />
@@ -54,7 +55,8 @@
     <div id="kana-bar" class="kana-bar" hidden>
       <label for="inp-kana">かな入力</label>
       <input id="inp-kana" type="text" autocomplete="off" placeholder="ひらがな・カタカナ・数字・英字を入力して Enter（空のときは Enter で改行）" />
-      <span class="hint">Esc: 点字欄へ</span>
+      <button id="btn-kana-go" type="button" title="Enter">点字にする</button>
+      <button id="btn-kana-back" type="button" title="Esc">点字欄へ</button>
     </div>
 
     <div id="message" class="message" role="status" hidden></div>
@@ -78,7 +80,10 @@
 
     <dialog id="dlg-print" class="dlg" aria-labelledby="dlg-print-title">
       <form method="dialog">
-        <h2 id="dlg-print-title">下書きの印刷</h2>
+        <div class="dlg-head">
+          <h2 id="dlg-print-title">下書きの印刷</h2>
+          <button id="btn-print-x" class="dlg-x" type="button" aria-label="閉じる" title="閉じる">×</button>
+        </div>
         <p id="print-slate" class="note"></p>
         <fieldset>
           <legend>点字器の寸法（物差しで測った長さ・mm）</legend>
@@ -152,7 +157,31 @@
       </form>
     </dialog>
 
-    <footer class="status" id="status" aria-live="off"></footer>
+    <div class="dock">
+      <div id="touch-pad" class="touch-pad" role="group" aria-label="画面キー" hidden>
+        <div class="pad-dots" id="pad-dots"></div>
+        <div class="pad-cell">
+          <div class="pad-preview" id="pad-preview" aria-hidden="true"></div>
+          <button type="button" class="pad-commit" data-act="commit">確定</button>
+          <button type="button" data-act="space">マスあけ</button>
+        </div>
+        <div class="pad-keys">
+          <button type="button" data-key="ArrowLeft" aria-label="左へ">←</button>
+          <button type="button" data-key="ArrowUp" aria-label="上の行へ">↑</button>
+          <button type="button" data-key="ArrowDown" aria-label="下の行へ">↓</button>
+          <button type="button" data-key="ArrowRight" aria-label="右へ">→</button>
+          <button type="button" data-key="Backspace">前を消す</button>
+          <button type="button" data-key="Delete">ここを消す</button>
+          <button type="button" data-key="Enter">改行</button>
+          <button type="button" data-key="Enter" data-ctrl="1">改ページ</button>
+          <button type="button" data-key="z" data-ctrl="1">元に戻す</button>
+          <button type="button" data-key="y" data-ctrl="1">やり直し</button>
+          <button type="button" data-key="Insert" id="pad-insert">挿入</button>
+          <button type="button" data-key="PageDown" aria-label="次のページへ">次ページ</button>
+        </div>
+      </div>
+      <footer class="status" id="status" aria-live="off"></footer>
+    </div>
     <div id="announce" class="sr-only" aria-live="polite"></div>
 
     <script type="module" src="/src/main.ts"></script>

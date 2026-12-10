@@ -291,7 +291,9 @@ export function setupPrintDialog(getDoc: () => PrintDoc, onClose: () => void, on
     validate();
     if (!saved) msg.textContent = 'はじめに、手元の点字器で測った長さを入れてください。';
     dlg.showModal();
-    (saved ? $<HTMLButtonElement>('btn-print-go') : f.dot13).focus();
+    // タブレットでは入力欄にフォーカスすると文字キーボードが開いて画面をふさぐので、× に置く
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    (coarse ? $<HTMLButtonElement>('btn-print-x') : saved ? $<HTMLButtonElement>('btn-print-go') : f.dot13).focus();
   }
 
   function doPrint(test: boolean) {
@@ -308,6 +310,14 @@ export function setupPrintDialog(getDoc: () => PrintDoc, onClose: () => void, on
   }
 
   dlg.addEventListener('input', () => validate());
+  // タブレットには Esc がないので、× ボタンと、ダイアログの外のタップでも閉じる
+  $('btn-print-x').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => {
+    if (e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!inside) dlg.close();
+  });
   dlg.addEventListener('close', () => { persist(); onClose(); });
   $('btn-print-test').addEventListener('click', () => doPrint(true));
   $('btn-print-go').addEventListener('click', () => doPrint(false));

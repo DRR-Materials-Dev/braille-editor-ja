@@ -25,6 +25,8 @@ const state = {
   view: 'both' as ViewMode,
   /** 裏から見る（点字器の下板と同じ、左右反転の表示） */
   mirror: false,
+  /** 画面キーを出すか。null は「指で操作する画面なら出す」 */
+  pad: null as boolean | null,
   input: 'six' as InputMode,
   bseHeader: true,
 };
@@ -43,6 +45,13 @@ const kanaInput = $<HTMLInputElement>('inp-kana');
 const selInput = $<HTMLSelectElement>('sel-input');
 const selView = $<HTMLSelectElement>('sel-view');
 const chkMirror = $<HTMLInputElement>('chk-mirror');
+const touchPad = $<HTMLDivElement>('touch-pad');
+const padDotsEl = $<HTMLDivElement>('pad-dots');
+const padPreview = $<HTMLDivElement>('pad-preview');
+const padInsert = $<HTMLButtonElement>('pad-insert');
+const btnPad = $<HTMLButtonElement>('btn-pad');
+/** 指で操作する画面（タブレットなど） */
+const COARSE = window.matchMedia('(pointer: coarse)').matches;
 const selSetup = $<HTMLSelectElement>('sel-setup');
 const chkHeader = $<HTMLInputElement>('chk-header');
 const inpTitle = $<HTMLInputElement>('inp-title');
@@ -151,7 +160,73 @@ function cellHtml(value: number | undefined, r: Reading | null): string {
   return DOTS_HTML[value] + rd;
 }
 
+/** 画面の幅に収まるよう、マス目の幅を 22〜30px で決める */
+function fitCells() {
+  const main = editor.parentElement!;
+  // main の左右の余白 32、ページの余白 28、行番号 26、行末 22
+  const avail = main.clientWidth - 32 - 28 - 26 - 22 - 4;
+  const w = Math.max(22, Math.min(30, Math.floor(avail / state.setup.cellsPerLine)));
+  editor.style.setProperty('--cell-w', `${w}px`);
+}
+
+// ---------- 画面キー ----------
+/** 画面キーで選んでいる点（確定するまでのマス） */
+let padDots = 0;
+const padVisible = () => state.pad ?? COARSE;
+
+function renderPad() {
+  const show = padVisible();
+  touchPad.hidden = !show;
+  btnPad.setAttribute('aria-pressed', String(show));
+  if (!show) return;
+  // 裏から見る表示では、点のボタンも左右を入れ替える
+  const order = state.mirror ? [4, 1, 5, 2, 6, 3] : [1, 4, 2, 5, 3, 6];
+  padDotsEl.innerHTML = order.map((n) => {
+    const on = (padDots & (1 << (n - 1))) !== 0;
+    return `<button type="button" data-dot="${n}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${n}の点">${n}</button>`;
+  }).join('');
+  padPreview.innerHTML = (state.mirror ? DOTS_BACK : DOTS_FRONT)[padDots];
+  padInsert.textContent = state.insert ? '挿入' : '上書き';
+}
+
+// ボタンを押してもフォーカスを動かさない（キーボードの入力先と、タブレットの文字キーボードをそのままにする）
+touchPad.addEventListener('mousedown', (e) => e.preventDefault());
+touchPad.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+  if (!b) return;
+  if (b.dataset.dot) {
+    padDots ^= 1 << (Number(b.dataset.dot) - 1);
+    renderPad();
+    return;
+  }
+  if (b.dataset.act === 'commit') {
+    if (!padDots) { announce('点が選ばれていません'); return; }
+    const v = padDots;
+    padDots = 0;
+    insertTokens([v]);
+    announce(`${describeCell(v)} ${readings[state.cursor - 1]?.label ?? ''}`);
+    return;
+  }
+  if (b.dataset.act === 'space') {
+    padDots = 0;
+    insertTokens([0]);
+    announce('マスあけ');
+    return;
+  }
+  if (b.dataset.key) {
+    const ctrl = b.dataset.ctrl === '1';
+    handleCommonKey(new KeyboardEvent('keydown', { key: b.dataset.key, ctrlKey: ctrl, cancelable: true }));
+    renderPad();
+  }
+});
+btnPad.addEventListener('click', () => {
+  state.pad = !padVisible();
+  renderPad();
+  scheduleSave();
+});
+
 function render() {
+  fitCells();
   lay = layout(state.tokens, state.setup);
   readings = readTokens(state.tokens);
   const N = state.setup.cellsPerLine;
@@ -196,6 +271,7 @@ function render() {
     `<span class="version">ver ${APP_VERSION}</span>`;
 
   editor.querySelector('.cur')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  renderPad();
   scheduleSave();
 }
 
@@ -225,7 +301,7 @@ function scheduleSave() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         title: state.title, tokens: state.tokens, cursor: state.cursor, setup: state.setup,
-        view: state.view, mirror: state.mirror, input: state.input, bseHeader: state.bseHeader,
+        view: state.view, mirror: state.mirror, pad: state.pad, input: state.input, bseHeader: state.bseHeader,
       }));
     } catch { /* 容量超過などは無視 */ }
   }, 400);
@@ -242,6 +318,7 @@ function restore() {
     state.cursor = Math.min(Number(o.cursor) || 0, state.tokens.length);
     if (['braille', 'kana', 'both'].includes(o.view)) state.view = o.view;
     state.mirror = o.mirror === true;
+    if (typeof o.pad === 'boolean') state.pad = o.pad;
     if (['six', 'kana'].includes(o.input)) state.input = o.input;
     state.bseHeader = o.bseHeader !== false;
   } catch { /* 壊れていれば初期状態 */ }
@@ -403,15 +480,19 @@ editor.addEventListener('mousedown', (e) => {
 });
 
 // かな入力欄
+function submitKana() {
+  if (!kanaInput.value) return;
+  const r = textToBraille(kanaInput.value);
+  insertTokens(r.tokens);
+  reportUnsupported(r.unsupported);
+  if (!r.unsupported.length) kanaInput.value = '';
+}
 kanaInput.addEventListener('keydown', (e) => {
   if (e.isComposing || e.keyCode === 229) return; // IME 変換中
   if (e.key === 'Escape') { e.preventDefault(); editor.focus(); return; }
   if (e.key === 'Enter' && kanaInput.value && !e.ctrlKey) {
     e.preventDefault();
-    const r = textToBraille(kanaInput.value);
-    insertTokens(r.tokens);
-    reportUnsupported(r.unsupported);
-    if (!r.unsupported.length) kanaInput.value = '';
+    submitKana();
     return;
   }
   if (kanaInput.value === '') handleCommonKey(e);
@@ -487,6 +568,13 @@ $('btn-save-bes').addEventListener('click', saveBes);
 $('btn-save-json').addEventListener('click', saveJson);
 $('btn-import-text').addEventListener('click', () => fileText.click());
 $('btn-print').addEventListener('click', () => printDialog.open());
+$('btn-kana-go').addEventListener('click', () => { submitKana(); if (!COARSE) kanaInput.focus(); });
+$('btn-kana-back').addEventListener('click', () => {
+  // タブレットでは文字キーボードを閉じるだけにする（点字の欄にフォーカスしてもキーボードは出ない）
+  kanaInput.blur();
+  if (!COARSE) editor.focus();
+});
+window.addEventListener('resize', () => fitCells());
 fileOpen.addEventListener('change', async () => {
   const f = fileOpen.files?.[0];
   fileOpen.value = '';
