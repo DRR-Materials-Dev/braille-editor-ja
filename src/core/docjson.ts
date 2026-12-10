@@ -5,9 +5,10 @@
  */
 import { isValidCell, NL, PB, type Token } from './cell';
 import { layout, type Setup } from './layout';
+import { findSlate } from './slate';
 
 export interface DocJson {
-  metadata: { title: string; cellsPerLine: number; linesPerPage: number };
+  metadata: { title: string; cellsPerLine: number; linesPerPage: number; slate?: string };
   pages: { pageNumber: number; lines: number[][] }[];
   stream?: number[];
 }
@@ -15,7 +16,10 @@ export interface DocJson {
 export function toDocJson(tokens: readonly Token[], setup: Setup, title: string): DocJson {
   const lay = layout(tokens, setup);
   return {
-    metadata: { title, cellsPerLine: setup.cellsPerLine, linesPerPage: setup.linesPerPage },
+    metadata: {
+      title, cellsPerLine: setup.cellsPerLine, linesPerPage: setup.linesPerPage,
+      ...(setup.slateId ? { slate: setup.slateId } : {}),
+    },
     pages: lay.pages.map((pg, pi) => ({
       pageNumber: pi + 1,
       lines: pg.map((ln) => ln.cells.map((k) => tokens[k])),
@@ -33,7 +37,10 @@ export function fromDocJson(obj: unknown): { tokens: Token[]; setup: Setup; titl
   if (!md || !posInt(md.cellsPerLine) || !posInt(md.linesPerPage)) {
     throw new Error('metadata（cellsPerLine / linesPerPage）がありません');
   }
-  const setup = { cellsPerLine: md.cellsPerLine, linesPerPage: md.linesPerPage };
+  const setup: Setup = { cellsPerLine: md.cellsPerLine, linesPerPage: md.linesPerPage };
+  // 知らない点字器や、マス数の合わない点字器は捨てる
+  const slate = findSlate(typeof md.slate === 'string' ? md.slate : undefined);
+  if (slate && slate.cells === setup.cellsPerLine) setup.slateId = slate.id;
   const title = typeof md.title === 'string' ? md.title : '無題の点字文書';
 
   if (Array.isArray(o.stream)) {

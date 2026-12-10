@@ -15,6 +15,7 @@
         <button id="btn-save-bes" type="button" title="Ctrl+Shift+S">BES 書き出し</button>
         <button id="btn-save-json" type="button">JSON 保存</button>
         <button id="btn-import-text" type="button">テキスト点訳取込</button>
+        <button id="btn-print" type="button" title="点字器の実寸に合わせて印刷（Ctrl+P）">下書き印刷</button>
         <a id="btn-manual" class="button" href="./manual.html" target="_blank" rel="noopener" title="F1">マニュアル</a>
         <input id="file-open" type="file" accept=".bse,.BSE,.json" hidden />
         <input id="file-text" type="file" accept=".txt,text/plain" hidden />
@@ -35,8 +36,10 @@
         </label>
         <label>ページ
           <select id="sel-setup">
-            <option value="32x18">32マス×18行</option>
-            <option value="32x22">32マス×22行</option>
+            <optgroup label="用紙" data-group="paper">
+              <option value="32x18">32マス×18行</option>
+              <option value="32x22">32マス×22行</option>
+            </optgroup>
             <option value="custom">自由設定…</option>
           </select>
         </label>
@@ -65,12 +68,88 @@
           <dt>かな入力</dt><dd>上の欄に入力して Enter。数符・外字符・大文字符・濁音符などは自動で入ります</dd>
           <dt>移動</dt><dd>矢印キー / Home・End（行頭・行末）/ Ctrl+Home・End（文頭・文末）/ PageUp・PageDown（ページ）/ マス目をクリック</dd>
           <dt>編集</dt><dd>BackSpace / Delete / Enter=改行 / Ctrl+Enter=改ページ / Insert=挿入・上書きの切替</dd>
-          <dt>その他</dt><dd>Ctrl+Z=元に戻す / Ctrl+Y=やり直し / Ctrl+S=BSE 書き出し / Ctrl+Shift+S=BES 書き出し / Ctrl+O=開く / F1=マニュアル。内容はブラウザに自動保存されます</dd>
+          <dt>その他</dt><dd>Ctrl+Z=元に戻す / Ctrl+Y=やり直し / Ctrl+S=BSE 書き出し / Ctrl+Shift+S=BES 書き出し / Ctrl+P=下書き印刷 / Ctrl+O=開く / F1=マニュアル。内容はブラウザに自動保存されます</dd>
         </dl>
         <p>詳しくは <a href="./manual.html" target="_blank" rel="noopener">利用マニュアル</a>（点字の早見表もあります）をご覧ください。</p>
         <p class="note">点字の入力中は、日本語入力（IME）がオフでも同じように動きます。キーボードによっては6キーの同時押しを拾えないことがあります。</p>
       </details>
     </main>
+
+    <dialog id="dlg-print" class="dlg" aria-labelledby="dlg-print-title">
+      <form method="dialog">
+        <h2 id="dlg-print-title">下書きの印刷</h2>
+        <p id="print-slate" class="note"></p>
+        <fieldset>
+          <legend>点字器の寸法（物差しで測った長さ・mm）</legend>
+          <p class="note">どれも<b>点の中心から中心まで</b>の長さです。中心が見つけにくいときは、「上の点の上の端から、下の点の上の端まで」のように、<b>同じ側の端どうし</b>を測ってください（中心どうしと同じ長さになります）。外側から外側まで測ると、点の大きさの分だけ長くなります。点字器の下板のくぼみか、その点字器で書いた点字で測ってください（どちらで測っても長さは同じです）。点字器ごとに、このブラウザに保存します。</p>
+          <figure class="measure-fig">
+            <svg viewBox="0 0 230 170" role="img" aria-labelledby="measure-fig-cap">
+              <defs><marker id="ah" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L6,3 L0,6 z" fill="#1f6feb"/></marker></defs>
+              <g fill="#c4c9d2">
+                <circle cx="40" cy="40" r="4"/><circle cx="40" cy="54" r="4"/><circle cx="40" cy="68" r="4"/><circle cx="54" cy="40" r="4"/><circle cx="54" cy="54" r="4"/><circle cx="54" cy="68" r="4"/>
+                <circle cx="80" cy="40" r="4"/><circle cx="80" cy="54" r="4"/><circle cx="80" cy="68" r="4"/><circle cx="94" cy="40" r="4"/><circle cx="94" cy="54" r="4"/><circle cx="94" cy="68" r="4"/>
+                <circle cx="170" cy="40" r="4"/><circle cx="170" cy="54" r="4"/><circle cx="170" cy="68" r="4"/><circle cx="184" cy="40" r="4"/><circle cx="184" cy="54" r="4"/><circle cx="184" cy="68" r="4"/>
+                <circle cx="40" cy="125" r="4"/><circle cx="40" cy="139" r="4"/><circle cx="40" cy="153" r="4"/><circle cx="54" cy="125" r="4"/><circle cx="54" cy="139" r="4"/><circle cx="54" cy="153" r="4"/>
+              </g>
+              <g fill="#1d2433"><circle cx="40" cy="40" r="4"/><circle cx="170" cy="40" r="4"/><circle cx="40" cy="125" r="4"/></g>
+              <g stroke="#1f6feb" stroke-width="0.6" stroke-dasharray="2 1.5"><line x1="94" y1="40" x2="112" y2="40"/><line x1="94" y1="68" x2="112" y2="68"/><line x1="80" y1="40" x2="80" y2="20"/><line x1="94" y1="40" x2="94" y2="20"/><line x1="40" y1="40" x2="40" y2="92"/><line x1="170" y1="40" x2="170" y2="92"/><line x1="40" y1="40" x2="16" y2="40"/><line x1="40" y1="125" x2="16" y2="125"/></g>
+              <g stroke="#e8590c" stroke-width="1"><path d="M88,40h12M94,34v12"/><path d="M88,68h12M94,62v12"/><path d="M74,40h12M80,34v12"/><path d="M34,40h12M40,34v12"/><path d="M164,40h12M170,34v12"/><path d="M34,125h12M40,119v12"/></g>
+              <text x="145" y="58" font-size="14" fill="#6b7385" text-anchor="middle">…</text>
+              <g stroke="#1f6feb" stroke-width="1.5" marker-start="url(#ah)" marker-end="url(#ah)">
+                <line x1="108" y1="40" x2="108" y2="68"/>
+                <line x1="80" y1="24" x2="94" y2="24"/>
+                <line x1="40" y1="88" x2="170" y2="88"/>
+                <line x1="20" y1="40" x2="20" y2="125"/>
+              </g>
+              <g font-size="12" font-weight="700" fill="#1f6feb">
+                <text x="113" y="58">A</text><text x="83" y="16">B</text><text x="101" y="102">C</text><text x="6" y="86">D</text>
+              </g>
+              <g font-size="9" fill="#6b7385">
+                <text x="47" y="16" text-anchor="middle">1マス目</text><text x="177" y="16" text-anchor="middle">10マス先</text>
+                <text x="66" y="139">5行先</text>
+              </g>
+            </svg>
+            <figcaption id="measure-fig-cap">点字の1マスは、縦3つ×横2列の6つの点でできています。矢印は、十字の印を付けた点の中心どうしを結んでいます。黒い点は、マスの間隔・行の間隔を測るときの目印（どのマスでも同じ位置の点）です。</figcaption>
+          </figure>
+          <div class="fields">
+            <label for="m-dot13"><b>A</b> マスの縦：縦に3つ並んだ点の、いちばん上の点の中心から、いちばん下の点の中心まで</label>
+            <span><input id="m-dot13" type="number" step="0.05" min="0" inputmode="decimal" /> mm</span>
+            <label for="m-dot14"><b>B</b> マスの横：横に並んだ2つの点の、中心から中心まで</label>
+            <span><input id="m-dot14" type="number" step="0.05" min="0" inputmode="decimal" /> mm</span>
+            <label for="m-cellspan"><b>C</b> マスの間隔：あるマスの点の中心から、<input id="m-cellcount" type="number" step="1" min="1" aria-label="何マス先" />マス先のマスの同じ位置の点の中心まで</label>
+            <span><input id="m-cellspan" type="number" step="0.1" min="0" inputmode="decimal" /> mm</span>
+            <label for="m-linespan"><b>D</b> 行の間隔：ある行のマスの点の中心から、<input id="m-linecount" type="number" step="1" min="1" aria-label="何行先" />行先のマスの同じ位置の点の中心まで</label>
+            <span><input id="m-linespan" type="number" step="0.1" min="0" inputmode="decimal" /> mm</span>
+          </div>
+          <output id="m-result" for="m-dot13 m-dot14 m-cellspan m-linespan"></output>
+        </fieldset>
+        <fieldset>
+          <legend>印刷のしかた</legend>
+          <div class="fields">
+            <label for="p-paper">用紙</label>
+            <span><select id="p-paper">
+              <option value="B5">B5（182×257mm）</option>
+              <option value="A4">A4（210×297mm）</option>
+              <option value="hagaki">ハガキ（100×148mm）</option>
+            </select></span>
+            <label for="p-left">紙の左端から、いちばん左のマスの左の列の点まで（読む面で見て）</label>
+            <span><input id="p-left" type="number" step="0.5" min="0" /> mm</span>
+            <label for="p-top">紙の上端から、1行目のいちばん上の点まで</label>
+            <span><input id="p-top" type="number" step="0.5" min="0" /> mm</span>
+          </div>
+          <label><input id="p-mirror" type="checkbox" /> 左右反転（凹面から書く向き。右から左へ書く）</label>
+          <label><input id="p-guide" type="checkbox" /> 点のないところも、点の位置を薄く印刷する</label>
+          <label><input id="p-reading" type="checkbox" /> 読み（カタカナ）を添える</label>
+        </fieldset>
+        <div id="print-msg" class="print-msg" role="status"></div>
+        <p class="note">印刷の画面では、倍率を「100%」または「実際のサイズ」にし、余白を「なし」にしてください。はじめは「試し印刷」で物差しの長さを確かめてください。</p>
+        <div class="buttons">
+          <button id="btn-print-test" type="button">試し印刷</button>
+          <button id="btn-print-go" type="button">印刷</button>
+          <button value="close">閉じる</button>
+        </div>
+      </form>
+    </dialog>
 
     <footer class="status" id="status" aria-live="off"></footer>
     <div id="announce" class="sr-only" aria-live="polite"></div>

@@ -6,6 +6,8 @@ import { fromDocJson, toDocJson } from './core/docjson';
 import { textToBraille } from './core/kana';
 import { indexAt, layout, type Layout, type Setup } from './core/layout';
 import { readTokens, type Reading } from './core/reverse';
+import { findSlate, GROUP_LABEL, SLATES, slateLabel, type SlateGroup } from './core/slate';
+import { setupPrintDialog } from './print';
 import { APP_VERSION } from './version';
 
 type ViewMode = 'braille' | 'kana' | 'both';
@@ -150,6 +152,9 @@ function render() {
   const L = state.setup.linesPerPage;
   const cur = lay.pos[state.cursor];
   const page = lay.pages[cur.page];
+  const slate = findSlate(state.setup.slateId);
+  /** 小型点字器で、紙をずらす行の間隔（ずらさないときは 0） */
+  const shift = slate && slate.windowLines < L ? slate.windowLines : 0;
 
   let h = `<div class="page view-${state.view}">`;
   h += `<div class="page-head"><span>${esc(state.title)}</span><span>ページ ${cur.page + 1} / ${lay.pages.length}</span></div>`;
@@ -158,7 +163,8 @@ function render() {
   h += '</div>';
   for (let l = 0; l < L; l++) {
     const ln = page[l];
-    h += `<div class="row${l === 0 ? ' first' : ''}"><span class="ln">${l + 1}</span>`;
+    const shiftHere = shift > 0 && l > 0 && l % shift === 0;
+    h += `<div class="row${l === 0 ? ' first' : ''}${shiftHere ? ' shift' : ''}"${shiftHere ? ' title="ここで点字器をずらす"' : ''}><span class="ln">${l + 1}</span>`;
     for (let c = 0; c < N; c++) {
       const k = ln?.cells[c];
       const isCur = cur.line === l && cur.col === c;
@@ -179,7 +185,7 @@ function render() {
     `<span>マス <b>${cur.col >= N ? '行末' : cur.col + 1}</b></span>` +
     `<span>${state.input === 'six' ? '6点入力' : 'かな入力'}</span>` +
     `<span>${state.insert ? '挿入' : '上書き'}</span>` +
-    `<span>${N}マス×${L}行</span>` +
+    `<span>${N}マス×${L}行${slate ? `・${esc(slate.name)}` : ''}</span>` +
     `<span class="version">ver ${APP_VERSION}</span>`;
 
   editor.querySelector('.cur')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -222,7 +228,7 @@ function restore() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const o = JSON.parse(raw);
-    const doc = fromDocJson({ metadata: { title: o.title, ...o.setup }, stream: o.tokens });
+    const doc = fromDocJson({ metadata: { title: o.title, ...o.setup, slate: o.setup?.slateId }, stream: o.tokens });
     state.tokens = doc.tokens;
     state.setup = doc.setup;
     state.title = doc.title;
@@ -403,15 +409,50 @@ kanaInput.addEventListener('keydown', (e) => {
 });
 
 // ---------- ツールバー ----------
+/** ページ設定の選択肢に、点字器を種類ごとに加える（「自由設定…」の前） */
+function buildSetupOptions() {
+  const custom = selSetup.querySelector('option[value="custom"]')!;
+  const groups = new Map<SlateGroup, HTMLOptGroupElement>();
+  for (const s of SLATES) {
+    let g = groups.get(s.group);
+    if (!g) {
+      g = document.createElement('optgroup');
+      g.label = GROUP_LABEL[s.group];
+      g.dataset.group = s.group;
+      groups.set(s.group, g);
+      custom.before(g);
+    }
+    g.append(new Option(slateLabel(s), `slate:${s.id}`));
+  }
+}
+
+const printDialog = setupPrintDialog(
+  () => ({ title: state.title, setup: state.setup, tokens: state.tokens, lay, readings }),
+  () => editor.focus(),
+);
+
 function syncControls() {
   selInput.value = state.input;
   selView.value = state.view;
   chkHeader.checked = state.bseHeader;
   inpTitle.value = state.title;
-  const key = `${state.setup.cellsPerLine}x${state.setup.linesPerPage}`;
-  if (![...selSetup.options].some((o) => o.value === key)) {
-    const o = new Option(`${state.setup.cellsPerLine}マス×${state.setup.linesPerPage}行`, key);
-    selSetup.add(o, selSetup.options.length - 1);
+  const slate = findSlate(state.setup.slateId);
+  let key: string;
+  if (slate && slate.pageLines === state.setup.linesPerPage) {
+    key = `slate:${slate.id}`;
+  } else if (slate) {
+    // 小型点字器で紙の行数だけ変えたもの
+    key = `slate:${slate.id}:${state.setup.linesPerPage}`;
+    if (!selSetup.querySelector(`option[value="${key}"]`)) {
+      const o = new Option(`${slate.name}　${slate.cells}マス×${state.setup.linesPerPage}行`, key);
+      selSetup.querySelector(`optgroup[data-group="${slate.group}"]`)?.append(o);
+    }
+  } else {
+    key = `${state.setup.cellsPerLine}x${state.setup.linesPerPage}`;
+    if (![...selSetup.options].some((o) => o.value === key)) {
+      const o = new Option(`${state.setup.cellsPerLine}マス×${state.setup.linesPerPage}行`, key);
+      selSetup.querySelector('optgroup[data-group="paper"]')!.append(o);
+    }
   }
   selSetup.value = key;
   kanaBar.hidden = state.input !== 'kana';
@@ -428,6 +469,7 @@ $('btn-save-bse').addEventListener('click', saveBse);
 $('btn-save-bes').addEventListener('click', saveBes);
 $('btn-save-json').addEventListener('click', saveJson);
 $('btn-import-text').addEventListener('click', () => fileText.click());
+$('btn-print').addEventListener('click', () => printDialog.open());
 fileOpen.addEventListener('change', async () => {
   const f = fileOpen.files?.[0];
   fileOpen.value = '';
@@ -458,8 +500,15 @@ selSetup.addEventListener('change', () => {
     const m = ans?.match(/^\s*(\d+)\s*[x×*,\s]\s*(\d+)\s*$/i);
     const n = m ? Number(m[1]) : 0;
     const l = m ? Number(m[2]) : 0;
-    if (n >= 1 && n <= 100 && l >= 1 && l <= 100) state.setup = { cellsPerLine: n, linesPerPage: l };
-    else if (ans != null) showMessage('マス数・行数は 1〜100 の数で入力してください', 'error');
+    if (n >= 1 && n <= 100 && l >= 1 && l <= 100) {
+      // マス数が今の点字器と同じなら、紙の行数を変えただけとみなして点字器を残す
+      const slate = findSlate(state.setup.slateId);
+      state.setup = { cellsPerLine: n, linesPerPage: l, ...(slate?.cells === n ? { slateId: slate.id } : {}) };
+    } else if (ans != null) showMessage('マス数・行数は 1〜100 の数で入力してください', 'error');
+  } else if (selSetup.value.startsWith('slate:')) {
+    const [, id, lines] = selSetup.value.split(':');
+    const slate = findSlate(id)!;
+    state.setup = { cellsPerLine: slate.cells, linesPerPage: lines ? Number(lines) : slate.pageLines, slateId: slate.id };
   } else {
     const [n, l] = selSetup.value.split('x').map(Number);
     state.setup = { cellsPerLine: n, linesPerPage: l };
@@ -472,8 +521,17 @@ chkHeader.addEventListener('change', () => { state.bseHeader = chkHeader.checked
 inpTitle.addEventListener('input', () => { state.title = inpTitle.value; render(); });
 
 window.addEventListener('blur', resetChord);
+// Ctrl+P は、どこにフォーカスがあってもブラウザの印刷ではなく下書きの印刷を開く
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'p' || e.key === 'P')) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!($('dlg-print') as HTMLDialogElement).open) printDialog.open();
+  }
+}, true);
 
 // ---------- 起動 ----------
+buildSetupOptions();
 restore();
 syncControls();
 render();

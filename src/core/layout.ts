@@ -11,6 +11,8 @@ import { NL, PB, SIGN, type Token } from './cell';
 export interface Setup {
   cellsPerLine: number;
   linesPerPage: number;
+  /** 合わせる点字器（slate.ts の SLATES の id）。割り付けには使わない */
+  slateId?: string;
 }
 
 export interface Pos {

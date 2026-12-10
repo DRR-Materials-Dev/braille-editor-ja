@@ -8,6 +8,7 @@ import { textToBraille } from './kana';
 import { readTokens } from './reverse';
 import { indexAt, layout } from './layout';
 import { fromDocJson, toDocJson } from './docjson';
+import { checkMeasure, dotPosition, findSlate, PAPERS, sheetProblem, SLATES, toMeasure, type MeasureInput, type SheetOptions } from './slate';
 
 describe('cell', () => {
   it('仕様書 2.1 のビット割り当て', () => {
@@ -280,5 +281,61 @@ describe('BES', () => {
     expect(besSetupProblem({ cellsPerLine: 99, linesPerPage: 18 })).not.toBeNull();
     expect(besSetupProblem({ cellsPerLine: 98, linesPerPage: 99 })).toBeNull();
     expect(() => exportBes([1], { cellsPerLine: 32, linesPerPage: 100 })).toThrow();
+  });
+});
+
+describe('slate（点字器）', () => {
+  const input: MeasureInput = { dot13: 4.6, dot14: 2.2, cellSpan: 54, cellCount: 10, lineSpan: 52, lineCount: 5 };
+  const base: SheetOptions = { paper: 'B5', mirror: false, left: 10, top: 15 };
+
+  it('一覧の id は重ならず、選んだときの行数は窓の行数以上', () => {
+    expect(new Set(SLATES.map((s) => s.id)).size).toBe(SLATES.length);
+    for (const s of SLATES) expect(s.pageLines).toBeGreaterThanOrEqual(s.windowLines);
+    expect(findSlate('n632')).toMatchObject({ cells: 32, windowLines: 6, pageLines: 18 });
+  });
+
+  it('測った長さから間隔を出す', () => {
+    expect(toMeasure(input)).toEqual({ dotV: 2.3, dotH: 2.2, cellPitch: 5.4, linePitch: 10.4 });
+    const c = checkMeasure(input);
+    expect(c.errors).toEqual([]);
+    expect(c.warnings).toEqual([]);
+  });
+
+  it('空欄や矛盾は誤りに、JIS の範囲外は注意にする', () => {
+    expect(checkMeasure({ ...input, dot13: NaN }).errors.length).toBe(1);
+    expect(checkMeasure({ ...input, cellCount: 0 }).errors.length).toBe(1);
+    expect(checkMeasure({ ...input, cellSpan: 20 }).errors.length).toBe(1); // マス 2.0 < 点の横 2.2
+    const w = checkMeasure({ ...input, dot13: 4.2 }); // 縦 2.1
+    expect(w.errors).toEqual([]);
+    expect(w.warnings.length).toBe(1);
+  });
+
+  it('点の位置と左右反転', () => {
+    const m = toMeasure(input);
+    expect(dotPosition(0, 0, 1, m, base)).toEqual({ x: 10, y: 15 });
+    const p = dotPosition(1, 2, 6, m, base);
+    expect(p.x).toBeCloseTo(10 + 10.8 + 2.2);
+    expect(p.y).toBeCloseTo(15 + 10.4 + 4.6);
+    const r = dotPosition(1, 2, 6, m, { ...base, mirror: true });
+    expect(r.x).toBeCloseTo(PAPERS.B5.w - p.x);
+    expect(r.y).toBeCloseTo(p.y);
+    // 反転すると、①は④より右に来る
+    expect(dotPosition(0, 0, 1, m, { ...base, mirror: true }).x).toBeGreaterThan(dotPosition(0, 0, 4, m, { ...base, mirror: true }).x);
+  });
+
+  it('用紙に入らないときは理由を返す', () => {
+    const m = toMeasure(input);
+    expect(sheetProblem(32, 18, m, base)).toBeNull();
+    expect(sheetProblem(32, 18, m, { ...base, paper: 'hagaki' })).toMatch(/幅/);
+    expect(sheetProblem(32, 30, m, base)).toMatch(/高さ/);
+  });
+
+  it('JSON 保存で点字器が残り、マス数の合わない点字器は捨てる', () => {
+    const j = toDocJson([d('1')], { cellsPerLine: 32, linesPerPage: 18, slateId: 'n632' }, 't');
+    expect(j.metadata.slate).toBe('n632');
+    expect(fromDocJson(j).setup).toEqual({ cellsPerLine: 32, linesPerPage: 18, slateId: 'n632' });
+    expect(fromDocJson({ ...j, metadata: { ...j.metadata, cellsPerLine: 30 } }).setup.slateId).toBeUndefined();
+    expect(fromDocJson({ ...j, metadata: { ...j.metadata, slate: 'xxx' } }).setup.slateId).toBeUndefined();
+    expect(toDocJson([], { cellsPerLine: 32, linesPerPage: 18 }, 't').metadata).not.toHaveProperty('slate');
   });
 });

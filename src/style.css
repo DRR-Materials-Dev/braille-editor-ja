@@ -99,3 +99,36 @@ main { flex: 1; padding: 16px; display: flex; flex-direction: column; align-item
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .status .version { margin-left: auto; color: var(--muted); }
+
+/* 小型点字器で紙をずらす位置 */
+.row.shift .c { border-top: 2px dashed #b0571a; }
+.row.shift .ln { color: #b0571a; font-weight: 600; }
+
+/* 下書きの印刷ダイアログ */
+.dlg { border: 1px solid var(--grid); border-radius: 8px; padding: 16px 20px; max-width: min(640px, 95vw); color: var(--ink); }
+.dlg::backdrop { background: rgba(0,0,0,.3); }
+.dlg h2 { margin: 0 0 8px; font-size: 17px; }
+.dlg fieldset { border: 1px solid var(--grid); border-radius: 6px; margin: 10px 0; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+.dlg legend { font-weight: 600; font-size: 14px; }
+.dlg .fields { display: grid; grid-template-columns: 1fr max-content; gap: 6px 10px; align-items: center; font-size: 13px; }
+.dlg label { font-size: 13px; }
+.dlg input[type='number'] { width: 5.5em; font: inherit; font-size: 13px; }
+.dlg #m-cellcount, .dlg #m-linecount { width: 3.5em; margin: 0 2px; }
+.dlg .note { font-size: 12px; color: var(--muted); margin: 4px 0; }
+.dlg output { font-size: 13px; font-weight: 600; min-height: 1.2em; }
+.print-msg { font-size: 13px; min-height: 1.2em; color: #8a5a00; }
+.print-msg.error { color: #b42318; }
+.measure-fig { margin: 4px 0 6px; display: flex; gap: 12px; align-items: center; }
+.measure-fig svg { width: 300px; flex: none; }
+.measure-fig figcaption { font-size: 12px; color: var(--muted); }
+.dlg .buttons { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* 印刷: 下書きがあるときは下書きだけを出す（ブラウザのメニューから印刷したときは、ふつうの画面） */
+#print-root { display: none; }
+@media print {
+  body:has(#print-root:not(:empty)) { background: #fff; display: block; min-height: 0; }
+  body:has(#print-root:not(:empty)) > :not(#print-root) { display: none !important; }
+  #print-root:not(:empty) { display: block; }
+  #print-root .sheet { display: block; break-after: page; }
+  #print-root .sheet:last-child { break-after: auto; }
+}
