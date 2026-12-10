@@ -2,8 +2,9 @@
  * 市販の点字器の一覧と、実測した寸法から下書きを印刷するための計算。
  *
  * 行数・マス数は販売ページの記載による（出どころは source）。
- * 点・マス・行の間隔（mm）はどの販売ページにも載っていないため、ここには持たず、
- * 利用者が手元の点字器で測った値（MeasureInput）だけを使う。
+ * 点・マス・行の間隔（mm）はどの販売ページにも載っていないため、
+ * 利用者が手元の点字器で測った値（MeasureInput）を使う。
+ * 実物で測って確かめた点字器だけは measured を持ち、それをはじめの値にする。
  */
 
 export type SlateGroup = 'standard' | 'small' | 'card' | 'large';
@@ -23,6 +24,8 @@ export interface Slate {
   writesRaised?: boolean;
   /** 行数・マス数の出どころ */
   source: string;
+  /** 実物で測って確かめた寸法。まだ保存した寸法がないときのはじめの値にする */
+  measured?: MeasureInput;
 }
 
 const NIMOCA = 'https://www.pioneergoods.co.jp/braille';
@@ -30,7 +33,9 @@ const NIMOCA = 'https://www.pioneergoods.co.jp/braille';
 export const SLATES: readonly Slate[] = [
   { id: 's18', name: '標準型 S-18・Q-36（ニモカ）', group: 'standard', cells: 32, windowLines: 18, pageLines: 18, source: NIMOCA },
   { id: 'sf27', name: '標準型 SF-27 3行定規・片面（ニモカ）', group: 'standard', cells: 30, windowLines: 27, pageLines: 27, source: NIMOCA },
-  { id: 'n632', name: 'N632 小型点字器（日本点字図書館）', group: 'small', cells: 32, windowLines: 6, pageLines: 18, source: 'https://yougu.nittento.or.jp/10321C' },
+  { id: 'n632', name: 'N632 小型点字器（日本点字図書館）', group: 'small', cells: 32, windowLines: 6, pageLines: 18, source: 'https://yougu.nittento.or.jp/10321C',
+    // 実物の N632 に合わせて印刷して測った値（2026-12-11）
+    measured: { dot13: 4.2, dot14: 2.1, cellSpan: 158.2, cellCount: 31, lineSpan: 51.5, lineCount: 5 } },
   { id: 'p6', name: 'P-6・SP-6（ニモカ）', group: 'small', cells: 30, windowLines: 6, pageLines: 18, source: NIMOCA },
   { id: 'p12', name: '新型 P12（ニモカ）', group: 'small', cells: 30, windowLines: 12, pageLines: 18, source: NIMOCA },
   { id: 'n520', name: 'N520 小型点字器（日本点字図書館）', group: 'small', cells: 20, windowLines: 5, pageLines: 18, source: 'https://yougu.nittento.or.jp/10351' },
@@ -84,6 +89,7 @@ export interface Measure {
 }
 
 export function defaultMeasureInput(slate: Slate | undefined, cellsPerLine: number, linesPerPage: number): MeasureInput {
+  if (slate?.measured) return { ...slate.measured };
   const cells = slate?.cells ?? cellsPerLine;
   const lines = slate ? Math.min(slate.windowLines, slate.pageLines) : linesPerPage;
   return {

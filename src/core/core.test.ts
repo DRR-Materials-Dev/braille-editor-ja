@@ -8,7 +8,7 @@ import { textToBraille } from './kana';
 import { readTokens } from './reverse';
 import { indexAt, layout } from './layout';
 import { fromDocJson, toDocJson } from './docjson';
-import { checkMeasure, dotPosition, findSlate, PAPERS, sheetProblem, SLATES, toMeasure, type MeasureInput, type SheetOptions } from './slate';
+import { checkMeasure, defaultMeasureInput, dotPosition, findSlate, PAPERS, sheetProblem, SLATES, toMeasure, type MeasureInput, type SheetOptions } from './slate';
 
 describe('cell', () => {
   it('仕様書 2.1 のビット割り当て', () => {
@@ -292,6 +292,15 @@ describe('slate（点字器）', () => {
     expect(new Set(SLATES.map((s) => s.id)).size).toBe(SLATES.length);
     for (const s of SLATES) expect(s.pageLines).toBeGreaterThanOrEqual(s.windowLines);
     expect(findSlate('n632')).toMatchObject({ cells: 32, windowLines: 6, pageLines: 18 });
+  });
+
+  it('実測済みの点字器は、その寸法をはじめの値にする', () => {
+    const n632 = findSlate('n632')!;
+    const mi = defaultMeasureInput(n632, 32, 18);
+    expect(mi).toEqual({ dot13: 4.2, dot14: 2.1, cellSpan: 158.2, cellCount: 31, lineSpan: 51.5, lineCount: 5 });
+    expect(mi).not.toBe(n632.measured); // 書き換えても一覧に響かない
+    expect(checkMeasure(mi).errors).toEqual([]);
+    expect(Number.isNaN(defaultMeasureInput(findSlate('p6'), 30, 18).dot13)).toBe(true);
   });
 
   it('測った長さから間隔を出す', () => {

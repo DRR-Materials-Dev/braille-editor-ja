@@ -1,6 +1,7 @@
 /**
  * 点字器の実寸に合わせた下書きの印刷。
- * 寸法は利用者の実測値（点字器ごとにブラウザへ保存）だけを使う。
+ * 寸法は利用者の実測値（点字器ごとにブラウザへ保存）を使う。
+ * まだ保存していないときは、点字器に実測済みの寸法（measured）があればそれを入れておく。
  */
 import type { Token } from './core/cell';
 import type { Layout, Setup } from './core/layout';
