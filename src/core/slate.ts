@@ -113,8 +113,9 @@ const ok = (v: number) => Number.isFinite(v) && v > 0;
 /**
  * 寸法を確かめる。errors があるときは印刷しない。
  * warnings は JIS T 0921:2017 の範囲（標識などの点字の規格で、点字器の規格ではない）から外れたもの。
+ * 点字器を渡し、入力がその点字器の実測済みの寸法（measured）と同じときは、warnings を出さない。
  */
-export function checkMeasure(input: MeasureInput): { errors: string[]; warnings: string[]; measure?: Measure } {
+export function checkMeasure(input: MeasureInput, slate?: Slate): { errors: string[]; warnings: string[]; measure?: Measure } {
   const errors: string[] = [];
   const need: [number, string][] = [
     [input.dot13, 'A（マスの縦）'], [input.dot14, 'B（マスの横）'],
@@ -131,6 +132,7 @@ export function checkMeasure(input: MeasureInput): { errors: string[]; warnings:
   if (errors.length) return { errors, warnings: [] };
 
   const warnings: string[] = [];
+  if (sameMeasureInput(input, slate?.measured)) return { errors, warnings, measure: m };
   const range = (v: number, lo: number, hi: number, name: string) => {
     if (v < lo - 1e-9 || v > hi + 1e-9) warnings.push(`${name} ${fmt(v)}mm は JIS T 0921 の範囲（${lo}〜${hi}mm）の外です。測り違いがないか確かめてください。`);
   };
@@ -139,6 +141,10 @@ export function checkMeasure(input: MeasureInput): { errors: string[]; warnings:
   range(m.cellPitch, 5.1, 6.8, 'マスの間隔');
   range(m.linePitch, 10.0, 15.0, '行の間隔');
   return { errors, warnings, measure: m };
+}
+
+function sameMeasureInput(a: MeasureInput, b: MeasureInput | undefined): boolean {
+  return !!b && (Object.keys(b) as (keyof MeasureInput)[]).every((k) => a[k] === b[k]);
 }
 
 export const fmt = (v: number) => (Math.round(v * 100) / 100).toFixed(2);

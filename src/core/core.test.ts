@@ -300,6 +300,10 @@ describe('slate（点字器）', () => {
     expect(mi).toEqual({ dot13: 4.2, dot14: 2.1, cellSpan: 158.2, cellCount: 31, lineSpan: 51.5, lineCount: 5 });
     expect(mi).not.toBe(n632.measured); // 書き換えても一覧に響かない
     expect(checkMeasure(mi).errors).toEqual([]);
+    // 点の縦 2.1mm は JIS の範囲外だが、実測済みの値そのままなら注意を出さない
+    expect(checkMeasure(mi).warnings.length).toBe(1);
+    expect(checkMeasure(mi, n632).warnings).toEqual([]);
+    expect(checkMeasure({ ...mi, dot13: 4.0 }, n632).warnings.length).toBe(1);
     expect(Number.isNaN(defaultMeasureInput(findSlate('p6'), 30, 18).dot13)).toBe(true);
   });
 

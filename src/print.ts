@@ -227,7 +227,7 @@ export function setupPrintDialog(getDoc: () => PrintDoc, onClose: () => void, on
   /** 入力を確かめ、結果を表示する。印刷できるときは寸法を返す */
   function validate(): Measure | null {
     const doc = getDoc();
-    const c = checkMeasure(readInput());
+    const c = checkMeasure(readInput(), findSlate(doc.setup.slateId));
     msg.className = 'print-msg';
     if (!c.measure) {
       result.textContent = '';
